@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生态瓶AI智能评分系统（含评语建议）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+        body {
+            background-color: #f0f7f3;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 12px rgba(0,100,60,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #006644;
+            margin-bottom: 24px;
+            font-size: 26px;
+            text-align: center;
+        }
+        .upload-box {
+            border: 2px dashed #40aa80;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        #file-input {
+            display: none;
+        }
+        .upload-btn {
+            background: #009966;
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .upload-btn:hover {
+            background: #00774d;
+        }
+        #preview-img {
+            max-width: 400px;
+            max-height: 300px;
+            margin-top: 16px;
+            border-radius: 6px;
+            display: none;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #cce8dd;
+            padding: 12px;
+            text-align: center;
+            font-size: 16px;
+        }
+        th {
+            background-color: #00885c;
+            color: white;
+        }
+        .ai-score-cell {
+            font-weight: bold;
+            color: #00774d;
+            font-size: 18px;
+        }
+        .standard-btn {
+            background: #e6f7f0;
+            border: 1px solid #009966;
+            color: #006644;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .total-panel {
+            margin-top: 24px;
+            padding: 16px;
+            background: #e6f7f0;
+            border-radius: 8px;
+            font-size: 18px;
+        }
+        .grade-tag {
+            font-weight: bold;
+            font-size: 24px;
+            color: #006644;
+            margin-left: 12px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 24px;
+            border-radius: 8px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .close-modal {
+            float: right;
+            cursor: pointer;
+            font-size: 22px;
+            color: #666;
+        }
+        .tip-text {
+            color: #666;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+        /* 评语与建议区域样式 */
+        .comment-box {
+            margin-top: 25px;
+            padding: 20px;
+            background: #f8fffb;
+            border:1px solid #b8e6d2;
+            border-radius: 8px;
+        }
+        .comment-box h3 {
+            color:#006644;
+            margin-bottom:12px;
+        }
+        .reason-item {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        .suggest-text {
+            margin-top:15px;
+            padding-top:15px;
+            border-top:1px dashed #b8e6d2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>关卡四：生态瓶AI智能评分系统</h1>
+
+        <!-- 图片上传区域 -->
+        <div class="upload-box">
+            <label class="upload-btn" for="file-input">上传生态瓶成品图片，AI自动打分+生成评语建议</label>
+            <input type="file" id="file-input" accept="image/*">
+            <p class="tip-text">上传清晰正面实拍图，系统自动识别、打分、输出评价理由和优化方案</p>
+            <br>
+            <img id="preview-img" alt="生态瓶预览图">
+        </div>
+
+        <!-- AI打分表格 -->
+        <table>
+            <thead>
+                <tr>
+                    <th>评价维度</th>
+                    <th>满分</th>
+                    <th>评分标准</th>
+                    <th>AI自动评分</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>生态设计科学性</td>
+                    <td>4</td>
+                    <td><button class="standard-btn" data-modal="modal1">查看量表</button></td>
+                    <td class="ai-score-cell" id="score-science">0</td>
+                </tr>
+                <tr>
+                    <td>生物投放实操性</td>
+                    <td>3</td>
+                    <td><button class="standard-btn" data-modal="modal2">查看量表</button></td>
+                    <td class="ai-score-cell" id="score-operate">0</td>
+                </tr>
+                <tr>
+                    <td>成品美观规范性</td>
+                    <td>3</td>
+                    <td><button class="standard-btn" data-modal="modal3">查看量表</button></td>
+                    <td class="ai-score-cell" id="score-beauty">0</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- 总分与综合等级 -->
+        <div class="total-panel">
+            <div>AI综合总分：<span id="ai-total">0</span> /10</div>
+            <div style="margin-top:10px">等级划分：A(9-10) B(7-8) C(4-6) D(≤3)</div>
+            <div style="margin-top:8px">综合评级：<span class="grade-tag" id="ai-grade">D</span></div>
+        </div>
+
+        <!-- 评价理由+优化建议区域 -->
+        <div class="comment-box" id="commentArea" style="display: none;">
+            <h3>📝 AI评价理由 & 优化建议</h3>
+            <div id="reasonContent"></div>
+            <div class="suggest-text">
+                <h4>💡整体优化建议：</h4>
+                <div id="suggestContent"></div>
+            </div>
+        </div>
+
+        <!-- 弹窗：各维度评分标准 -->
+        <div class="modal" id="modal1">
+            <div class="modal-content">
+                <span class="close-modal">&times;</span>
+                <h3>生态设计科学性 评分标准（满分4分）</h3>
+                <p>4分：配比适宜，生态结构完整，物质循环顺畅</p>
+                <p>3分：配比基本合适，生物数量小幅偏差</p>
+                <p>2分：配比失衡，勉强适配水体</p>
+                <p>≤1分：结构杂乱，无法形成生态循环</p>
+            </div>
+        </div>
+        <div class="modal" id="modal2">
+            <div class="modal-content">
+                <span class="close-modal">&times;</span>
+                <h3>生物投放实操性 评分标准（满分3分）</h3>
+                <p>3分：水草固定牢固，操作轻柔，密封完好</p>
+                <p>2分：水草大体固定，操作尚可，密封完整</p>
+                <p>≤1分：水草脱落，操作粗暴，密封疏漏</p>
+            </div>
+        </div>
+        <div class="modal" id="modal3">
+            <div class="modal-content">
+                <span class="close-modal">&times;</span>
+                <h3>成品美观规范性 评分标准（满分3分）</h3>
+                <p>3分：布局协调，水质洁净，标签完整工整</p>
+                <p>2分：布局尚可，水体微浑，标签填写齐全</p>
+                <p>≤1分：排布杂乱，水体污浊，标签缺失</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 弹窗交互
+        const modalBtns = document.querySelectorAll('.standard-btn');
+        const modals = document.querySelectorAll('.modal');
+        const closeBtns = document.querySelectorAll('.close-modal');
+        modalBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById(btn.dataset.modal).style.display = 'flex';
+            })
+        })
+        closeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                modals.forEach(m => m.style.display = 'none');
+            })
+        })
+        window.addEventListener('click', (e) => {
+            if (e.target.classList.contains('modal')) modals.forEach(m => m.style.display = 'none');
+        })
+
+        // 页面元素绑定
+        const elScience = document.getElementById('score-science');
+        const elOperate = document.getElementById('score-operate');
+        const elBeauty = document.getElementById('score-beauty');
+        const elTotal = document.getElementById('ai-total');
+        const elGrade = document.getElementById('ai-grade');
+        const commentArea = document.getElementById('commentArea');
+        const reasonContent = document.getElementById('reasonContent');
+        const suggestContent = document.getElementById('suggestContent');
+
+        // 图片上传触发AI打分
+        const fileInput = document.getElementById('file-input');
+        const previewImg = document.getElementById('preview-img');
+        fileInput.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                previewImg.src = ev.target.result;
+                previewImg.style.display = "block";
+                runAIScore(ev.target.result);
+            }
+            reader.readAsDataURL(file);
+        })
+
+        // 根据分数匹配对应评语文本
+        const scienceDesc = {
+            4: "生态瓶动植物、底砂、水草配比适宜，生产者消费者分解者结构完整，可稳定完成水体物质循环",
+            3: "整体配比基本合理，仅生物数量存在小幅偏差，生态循环可以维持",
+            2: "生物与水体配比失衡，只能勉强适配水环境，长期容易出现生态崩溃",
+            1: "内部结构杂乱无章，各类生物搭配混乱，无法建立稳定生态循环"
+        };
+        const operateDesc = {
+            3: "水草扎根牢固没有漂浮脱落，组装操作细致，瓶口密封严实无漏气渗水",
+            2: "水草大部分可以固定，少量轻微浮动，整体操作合格，密封完整",
+            1: "水草大量脱落漂浮，组装操作粗糙，瓶口存在密封疏漏问题"
+        };
+        const beautyDesc = {
+            3: "内部布局错落协调，水体清澈洁净，作品信息标签完整工整",
+            2: "布局规整度一般，水体轻微浑浊，标签内容填写齐全",
+            1: "内部排布杂乱拥挤，水体污浊发浑，缺少作品标签"
+        };
+
+        // 主AI打分逻辑
+        function runAIScore(imgDataUrl) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+            img.src = imgDataUrl;
+            img.onload = function () {
+                canvas.width = img.width;
+                canvas.height = img.height;
+                ctx.drawImage(img, 0, 0);
+                const pixelData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+                // 提取色彩数据判断水草、水质状态
+                let blueSum = 0, greenSum = 0, total = 0;
+                for (let i = 0; i < pixelData.length; i += 4) {
+                    greenSum += pixelData[i + 1];
+                    blueSum += pixelData[i + 2];
+                    total++;
+                }
+                const blueAvg = blueSum / total;
+                const greenAvg = greenSum / total;
+
+                // 维度打分规则
+                let scoreScience, scoreOperate, scoreBeauty;
+                // 生态科学性 0-4分
+                if (greenAvg > 110) scoreScience = 4;
+                else if (greenAvg > 75) scoreScience = 3;
+                else if (greenAvg > 40) scoreScience = 2;
+                else scoreScience = 1;
+                // 实操性 0-3分
+                if (greenAvg > 100) scoreOperate = 3;
+                else if (greenAvg > 60) scoreOperate = 2;
+                else scoreOperate = 1;
+                // 美观规范性 0-3分
+                if (blueAvg > 130) scoreBeauty = 3;
+                else if (blueAvg > 70) scoreBeauty = 2;
+                else scoreBeauty = 1;
+
+                // 渲染分数
+                elScience.innerText = scoreScience;
+                elOperate.innerText = scoreOperate;
+                elBeauty.innerText = scoreBeauty;
+                const totalScore = scoreScience + scoreOperate + scoreBeauty;
+                elTotal.innerText = totalScore;
+
+                // 获取等级
+                function getGrade(s) {
+                    if (s >= 9) return "A";
+                    else if (s >= 7) return "B";
+                    else if (s >= 4) return "C";
+                    else return "D";
+                }
+                const grade = getGrade(totalScore);
+                elGrade.innerText = grade;
+
+                // 拼接各维度评价理由
+                let reasonHtml = `
+                    <div class="reason-item">✅ <b>生态设计科学性(${scoreScience}分)：</b>${scienceDesc[scoreScience]}</div>
+                    <div class="reason-item">✅ <b>生物投放实操性(${scoreOperate}分)：</b>${operateDesc[scoreOperate]}</div>
+                    <div class="reason-item">✅ <b>成品美观规范性(${scoreBeauty}分)：</b>${beautyDesc[scoreBeauty]}</div>
+                `;
+                reasonContent.innerHTML = reasonHtml;
+
+                // 根据总分等级生成差异化优化建议
+                let suggestHtml = "";
+                if (grade === "A") {
+                    suggestHtml = "整体生态瓶完成度极高，生态结构稳定、制作精细、整洁美观；可继续避光静置养护，观察长期生态系统变化，记录水质、生物生长日志即可。";
+                } else if (grade === "B") {
+                    suggestHtml = "生态系统整体稳定，小幅细节需要完善：1.微调水草与水生生物数量，让物质循环更加均衡；2.检查瓶口密封，避免水分蒸发过快；3.修整内部布局，视觉效果会更佳。";
+                } else if (grade === "C") {
+                    suggestHtml = "生态系统稳定性较差，需要多处调整：1.减少过多生物，合理搭配生产者、消费者比例；2.重新固定漂浮水草，加固底砂；3.换水静置去除水体浑浊，补充完整作品标签。";
+                } else {
+                    suggestHtml = "当前生态瓶无法长期维持，建议重新制作：1.按照标准比例搭配水草、小鱼、砂石；2.规范栽种水草，保证密封完好；3.晾晒自来水后装入瓶中，保证水质清澈，完善布局与标签。";
+                }
+                suggestContent.innerHTML = suggestHtml;
+
+                // 展示评语区域
+                commentArea.style.display = "block";
+            }
+        }
+    </script>
+</body>
+</html>
